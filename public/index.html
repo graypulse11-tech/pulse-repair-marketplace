@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=390, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pulse">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Pulse — Repair Marketplace (React)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Google Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #181818;
+    color: #fff;
+    width: 390px;
+    height: 844px;
+    overflow: hidden;
+  }
+  #root { width: 100%; height: 100%; }
+  @keyframes pulseDot { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+  .splash-dot { width: 10px; height: 10px; border-radius: 50%; background: #2563eb; display: inline-block; margin: 0 4px; animation: pulseDot 1.8s infinite ease-in-out; }
+  .splash-dot:nth-child(2) { animation-delay: 0.2s; }
+  .splash-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  .screen { display: none; width: 100%; height: 100%; padding: 16px; position: relative; }
+  .screen.active { display: block; }
+
+  .bar { height: 44px; display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; }
+  .bar .title { font-weight: 700; font-size: 18px; letter-spacing: -0.5px; }
+  .bar .sub { font-size: 13px; color: #a8a8a8; margin-top: 2px; }
+
+  .card { background: #232323; border: 1px solid #3a3a3a; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .input { background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 12px; color: #fff; padding: 14px 16px; font-size: 15px; font-family: "Google Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; width: 100%; margin-bottom: 12px; outline: none; }
+  .input::placeholder { color: #666; font-family: "Google Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 400; }
+  .btn { width: 100%; border-radius: 14px; border: none; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+  .btn-primary { background: #ff6b00; color: #fff; }
+  .btn-secondary { background: #2c2c2c; color: #fff; border: 1px solid #3a3a3a; }
+  .btn-cyan { background: #00d4ff; color: #111; }
+  .btn-outline { background: transparent; border: 1px solid #3a3a3a; color: #fff; }
+  .chip { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; margin-right: 8px; margin-bottom: 8px; }
+  .chip-pump { background: #ff6b00; color: #fff; }
+  .chip-electrical { background: #00d4ff; color: #111; }
+  .chip-open { background: #00c853; color: #fff; }
+  .chip-pending { background: #ffd700; color: #111; }
+
+  .tabbar { position: fixed; bottom: 0; left: 0; right: 0; height: 74px; background: #181818; border-top: 1px solid #3a3a3a; display: flex; justify-content: space-around; align-items: center; padding-bottom: env(safe-area-inset-bottom, 12px); }
+  .tab { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: #666; cursor: pointer; }
+  .tab.active { color: #ff6b00; }
+  .tab.cyan.active { color: #00d4ff; }
+  .tab .dot { width: 6px; height: 6px; border-radius: 50%; background: #ff6b00; margin-top: 4px; }
+
+  .welcome-screen { background: #ffffff; color: #111; }
+  .hero { text-align: center; padding-top: 230px; position: relative; z-index: 1; }
+  .banner { position: absolute; top: 0; left: 0; right: 0; height: 280px; overflow: hidden; z-index: 0; }
+  .banner .slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.2s ease; }
+  .banner .slide.active { opacity: 1; }
+  .banner .banner-fade { position: absolute; bottom: 0; left: 0; right: 0; height: 45%; background: linear-gradient(to bottom, transparent, #ffffff); pointer-events: none; }
+  .blue-fade { position: absolute; top: 0; left: 0; width: 70%; height: 45%; background: radial-gradient(circle at top left, rgba(37,99,235,0.18), transparent 62%); pointer-events: none; z-index: 0; }
+  .hero > * { position: relative; z-index: 1; }
+  .welcome-title { font-size: 44px; font-weight: 800; line-height: 1.05; margin-bottom: 24px; letter-spacing: -0.5px; text-align: left; margin-left: 8px; text-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+  .welcome-to { color: #111; }
+  .pulse { color: #2563eb; }
+  .choice { display: flex; flex-direction: column; gap: 12px; margin-bottom: 48px; margin-top: 24px; width: 100%; }
+  .choice .card { display: flex; flex-direction: row; align-items: center; text-align: left; padding: 26px; cursor: pointer; background: #ffffff; border: 1px solid #e5e7eb; box-shadow: 0 6px 20px rgba(0,0,0,0.08); border-radius: 16px; transition: opacity 0.2s, background 0.2s, border-color 0.2s; }
+  .choice .card .card-row { display: flex; align-items: center; gap: 16px; width: 100%; }
+  .choice .card .icon { margin: 0; color: #2563eb; display: flex; justify-content: center; flex-shrink: 0; }
+  .choice .card .icon svg { width: 40px; height: 40px; }
+  .choice .card h3 { font-size: 18px; margin-bottom: 4px; font-weight: 700; color: #111; }
+  .choice .card p { font-size: 13px; color: #555; font-weight: 600; }
+  .choice .card.selected { background: #dbeafe; border: 2px solid #2563eb; }
+  .choice .card.dimmed { opacity: 0.45; }
+  .select-role { font-size: 16px; font-weight: 700; color: #111; margin-top: 40px; margin-bottom: 16px; text-align: center; }
+  .next-btn { width: 80%; background: #2563eb; color: #fff; border: none; border-radius: 24px; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; margin: 8px auto 0; display: flex; align-items: center; justify-content: center; min-height: 48px; }
+  .next-btn.dimmed { opacity: 0.5; cursor: not-allowed; }
+  .spinner { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes onbInRight { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes onbInLeft { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes onbIconPop { 0% { opacity: 0; transform: scale(0.8); } 60% { transform: scale(1.04); } 100% { opacity: 1; transform: scale(1); } }
+  .onb-slide { animation: onbInRight 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+  .onb-slide.back { animation: onbInLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+  .onb-slide .onb-icon { animation: onbIconPop 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .onb-demo { width: 232px; margin: 0 auto 22px; padding: 8px; border-radius: 32px; background: #ffffff; box-shadow: 0 16px 36px rgba(0,0,0,0.14); animation: onbIconPop 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .demo-screen { position: relative; height: 244px; border-radius: 25px; background: #ffffff; border: 1px solid #eef0f4; padding: 12px 12px 10px; display: flex; flex-direction: column; overflow: hidden; }
+  .demo-status { display: flex; align-items: center; justify-content: space-between; font-size: 9px; font-weight: 700; color: #9ca3af; margin-bottom: 8px; }
+  .demo-h { font-size: 10px; font-weight: 800; color: #111; margin-bottom: 8px; }
+  .demo-body { flex: 1; display: flex; flex-direction: column; position: relative; }
+  .demo-photo { position: relative; height: 62px; border-radius: 12px; margin-bottom: 8px; }
+  .demo-ph { position: absolute; inset: 0; border: 1px dashed #c7d2fe; border-radius: 12px; display: flex; align-items: center; justify-content: center; animation: d1Ph 9s ease-in-out infinite; }
+  .demo-img { position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(135deg, #dbeafe, #93c5fd 60%, #60a5fa); opacity: 0; animation: d1Img 9s ease-in-out infinite; }
+  .demo-cursor { position: absolute; left: 50%; top: 50%; margin: -8px 0 0 -4px; animation: d1Cursor 9s ease-in-out infinite; }
+  .demo-cursor-post { position: absolute; left: 100%; top: 50%; margin: -8px 0 0 4px; opacity: 0; animation: d1CursorPost 9s ease-in-out infinite; }
+  .demo-cursor-cat { position: absolute; right: 8px; top: 50%; margin-top: -8px; opacity: 0; animation: d1CursorCat 9s ease-in-out infinite; }
+  @keyframes d1Ph { 0%, 6% { opacity: 1; } 14%, 100% { opacity: 0; } }
+  @keyframes d1Img { 0%, 8% { opacity: 0; transform: scale(0.92); } 18%, 100% { opacity: 1; transform: scale(1); } }
+  @keyframes d1Cursor { 0% { opacity: 0; transform: translate(34px, 22px); } 3% { opacity: 1; } 10% { opacity: 1; transform: translate(0, 0); } 18%, 100% { opacity: 0; transform: translate(0, 0); } }
+  .demo-inputs { animation: d1Inputs 9s ease-out infinite; overflow: hidden; }
+  .demo-post-wrap { position: relative; align-self: flex-start; margin-bottom: 6px; }
+  .demo-field { background: #f8fafc; border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; min-height: 24px; display: flex; align-items: center; animation: d1FadeOut 9s ease-out infinite; }
+  .demo-budget { font-size: 9px; font-weight: 600; color: #111; opacity: 0; clip-path: inset(0 100% 0 0); animation: d1Budget 9s ease-out infinite; }
+  .demo-post { background: #2563eb; color: #ffffff; font-size: 9px; font-weight: 700; border-radius: 999px; padding: 5px 14px; align-self: flex-start; opacity: 0; animation: d1Post 9s ease-out infinite; }
+  .demo-photo { animation: d1FadeOut 9s ease-out infinite; }
+  .demo-type { font-size: 9px; font-weight: 600; color: #111; white-space: nowrap; overflow: hidden; clip-path: inset(0 100% 0 0); animation: d1Type 9s steps(19, end) infinite; }
+  @keyframes d1Type { 0%, 22% { clip-path: inset(0 100% 0 0); } 42%, 100% { clip-path: inset(0 0 0 0); } }
+  .demo-chip { display: inline-block; background: #dbeafe; color: #2563eb; font-size: 8px; font-weight: 700; border-radius: 999px; padding: 3px 8px; opacity: 0; animation: d1Chip 9s ease-out infinite; }
+  @keyframes d1Chip { 0%, 44% { opacity: 0; transform: translateY(4px); } 51%, 60% { opacity: 1; transform: translateY(0); } 64%, 100% { opacity: 0; transform: translateY(0); } }
+  .demo-final { margin-top: auto; display: flex; align-items: center; gap: 8px; position: relative; }
+  .demo-accept { opacity: 0; animation: d2Accept 9s ease-out infinite; }
+  .demo-cursor2 { position: absolute; top: 50%; right: 12px; margin-top: -7px; opacity: 0; animation: d2Cursor 9s ease-in-out infinite; }
+  .demo-accepted { background: #ecfdf5; color: #16a34a; font-size: 9px; font-weight: 700; border-radius: 999px; padding: 6px 10px; text-align: center; opacity: 0; animation: d2Accepted 9s ease-out infinite; }
+  .demo-check-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .demo-check { width: 22px; height: 22px; border-radius: 11px; background: #22c55e; display: flex; align-items: center; justify-content: center; opacity: 0; animation: d1Check 9s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  .demo-check-lg { width: 44px; height: 44px; border-radius: 22px; animation: d1CheckMid 9s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  @keyframes d1FadeOut { 0%, 60% { opacity: 1; } 68%, 100% { opacity: 0; } }
+  @keyframes d1Inputs { 0%, 60% { max-height: 260px; opacity: 1; } 68%, 100% { max-height: 0; opacity: 0; } }
+  @keyframes d1CursorPost { 0%, 46% { opacity: 0; transform: translate(-120px, -6px); } 48% { opacity: 1; transform: translate(-120px, -6px); } 52% { opacity: 1; transform: translate(0, -6px); } 54% { opacity: 1; transform: translate(0, -6px) scale(0.85); } 58%, 100% { opacity: 0; transform: translate(0, -6px); } }
+  @keyframes d1Budget { 0%, 28% { opacity: 0; clip-path: inset(0 100% 0 0); } 30%, 36% { opacity: 1; clip-path: inset(0 100% 0 0); } 42%, 60% { opacity: 1; clip-path: inset(0 0 0 0); } 68%, 100% { opacity: 0; } }
+  @keyframes d1CursorCat { 0%, 18% { opacity: 0; transform: translate(-100px, 0); } 22% { opacity: 1; transform: translate(-100px, 0); } 26% { opacity: 1; transform: translate(0, 0); } 30% { opacity: 1; transform: translate(0, 0) scale(0.85); } 34%, 100% { opacity: 0; transform: translate(0, 0); } }
+  @keyframes d1Post { 0%, 46% { opacity: 0; transform: translateY(4px) scale(1); } 50%, 52% { opacity: 1; transform: translateY(0) scale(1); } 54% { opacity: 1; transform: translateY(0) scale(0.92); } 56%, 60% { opacity: 1; transform: translateY(0) scale(1); } 68%, 100% { opacity: 0; } }
+  @keyframes d1CheckMid { 0%, 58% { opacity: 0; transform: scale(0.4); } 62% { opacity: 1; transform: scale(1.15); } 70%, 100% { opacity: 1; transform: scale(1); } }
+  @keyframes d1Check { 0%, 58% { opacity: 0; transform: scale(0.5); } 64%, 100% { opacity: 1; transform: scale(1); } }
+  .demo-btn { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; background: #2563eb; color: #ffffff; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 7px; opacity: 0; animation: d1Btn 9s ease-out infinite; }
+  @keyframes d1Btn { 0%, 64% { opacity: 0; transform: translateY(8px); } 70%, 100% { opacity: 1; transform: translateY(0); } }
+  .demo-person { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; opacity: 0; animation: d2In 9s ease-out infinite; }
+  .demo-avatar { width: 26px; height: 26px; border-radius: 13px; background: #2563eb; color: #ffffff; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .demo-name { font-size: 9px; font-weight: 700; color: #111; }
+  .demo-sub { font-size: 8px; color: #6b7280; font-weight: 600; }
+  .demo-bubble { align-self: flex-start; background: #f1f5f9; color: #111; font-size: 9px; font-weight: 600; border-radius: 10px 10px 10px 3px; padding: 7px 9px; margin-bottom: 8px; max-width: 168px; opacity: 0; animation: d2Bubble 9s ease-out infinite; }
+  .demo-quote { border: 1px solid #e5e7eb; border-radius: 10px; padding: 7px 9px; font-size: 9px; font-weight: 700; color: #2563eb; opacity: 0; animation: d2Quote 9s ease-out infinite; }
+  @keyframes d2In { 0%, 6% { opacity: 0; transform: translateY(6px); } 15%, 100% { opacity: 1; transform: translateY(0); } }
+  @keyframes d2Bubble { 0%, 24% { opacity: 0; transform: translateY(6px); } 34%, 100% { opacity: 1; transform: translateY(0); } }
+  @keyframes d2Quote { 0%, 46% { opacity: 0; transform: translateY(6px); } 56%, 100% { opacity: 1; transform: translateY(0); } }
+  @keyframes d2Accept { 0%, 40% { opacity: 0; transform: translateY(8px) scale(1); } 46%, 54% { opacity: 1; transform: translateY(0) scale(1); } 56% { opacity: 1; transform: translateY(0) scale(0.92); } 60%, 100% { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes d2Cursor { 0%, 40% { opacity: 0; transform: translate(0, 0); } 44% { opacity: 1; transform: translate(0, 0); } 52% { opacity: 1; transform: translate(92px, 0); } 56% { opacity: 1; transform: translate(92px, 0) scale(0.85); } 62%, 100% { opacity: 0; transform: translate(92px, 0); } }
+  @keyframes d2Accepted { 0%, 60% { opacity: 0; transform: translateY(6px); } 68%, 100% { opacity: 1; transform: translateY(0); } }
+  .demo-timeline { display: flex; flex-direction: column; gap: 7px; margin-bottom: 8px; }
+  .demo-step { display: flex; align-items: center; gap: 8px; font-size: 9px; font-weight: 600; color: #111; opacity: 0; }
+  .demo-step .demo-dot { width: 15px; height: 15px; border-radius: 8px; background: #22c55e; display: flex; align-items: center; justify-content: center; }
+  .demo-step.d3-0 { animation: d3a 9s ease-out infinite; }
+  .demo-step.d3-1 { animation: d3b 9s ease-out infinite; }
+  .demo-step.d3-2 { animation: d3c 9s ease-out infinite; }
+  .demo-step.d3-3 { animation: d3d 9s ease-out infinite; }
+  @keyframes d3a { 0%, 44% { opacity: 0; transform: translateX(-4px); } 50%, 100% { opacity: 1; transform: translateX(0); } }
+  @keyframes d3b { 0%, 52% { opacity: 0; transform: translateX(-4px); } 58%, 100% { opacity: 1; transform: translateX(0); } }
+  @keyframes d3c { 0%, 60% { opacity: 0; transform: translateX(-4px); } 66%, 100% { opacity: 1; transform: translateX(0); } }
+  @keyframes d3d { 0%, 68% { opacity: 0; transform: translateX(-4px); } 74%, 100% { opacity: 1; transform: translateX(0); } }
+  .demo-progress { height: 4px; border-radius: 2px; background: #e5e7eb; overflow: hidden; margin-top: auto; margin-bottom: 8px; }
+  .demo-fill { height: 100%; border-radius: 2px; background: #2563eb; width: 0; animation: d3Fill 9s ease-in-out infinite; }
+  @keyframes d3Fill { 0%, 56% { width: 0; } 88%, 100% { width: 100%; } }
+  .demo-pill { text-align: center; background: #ecfdf5; color: #16a34a; font-size: 9px; font-weight: 700; border-radius: 999px; padding: 6px; opacity: 0; animation: d3Done 9s ease-out infinite; }
+  @keyframes d3Done { 0%, 86% { opacity: 0; transform: translateY(6px); } 93%, 100% { opacity: 1; transform: translateY(0); } }
+  .d3-wrap { position: relative; flex: 1; }
+  .d3-scene { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .d3-a { opacity: 0; justify-content: center; animation: d3SceneA 9s ease-in-out infinite; }
+  @keyframes d3SceneA { 0%, 2% { opacity: 0; transform: translateY(6px); } 6%, 32% { opacity: 1; transform: none; } 39%, 100% { opacity: 0; } }
+  .d3-b { opacity: 0; animation: d3SceneB 9s ease-in-out infinite; }
+  @keyframes d3SceneB { 0%, 38% { opacity: 0; transform: translateY(6px); } 45%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  .d3-card { position: relative; border: 1px solid #e5e7eb; border-radius: 12px; padding: 8px; }
+  .d3-card-top { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+  .d3-budget { display: inline-block; background: #f8fafc; color: #111; font-size: 8px; font-weight: 700; border-radius: 999px; padding: 3px 8px; margin-bottom: 6px; }
+  .d3-respond { background: #2563eb; color: #ffffff; font-size: 9px; font-weight: 700; text-align: center; border-radius: 999px; padding: 6px; opacity: 0; animation: d3Respond 9s ease-out infinite; }
+  @keyframes d3Respond { 0%, 4% { opacity: 0; transform: translateY(4px); } 10%, 20% { opacity: 1; transform: none; } 26%, 100% { opacity: 0; } }
+  .d3-cursor { position: absolute; right: 18px; bottom: 6px; animation: d3Cursor 9s ease-in-out infinite; }
+  @keyframes d3Cursor { 0%, 8% { opacity: 0; transform: translate(18px, 12px); } 11% { opacity: 1; } 18% { opacity: 1; transform: translate(0, 0); } 22%, 100% { opacity: 0; transform: translate(0, 0); } }
+  .d3-tick { width: 16px; height: 16px; border-radius: 8px; background: #22c55e; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .d3-sent { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; background: #ecfdf5; border-radius: 999px; padding: 6px; font-size: 9px; font-weight: 700; color: #16a34a; opacity: 0; animation: d3Sent 9s ease-out infinite; }
+  @keyframes d3Sent { 0%, 24% { opacity: 0; transform: scale(0.94); } 31%, 100% { opacity: 1; transform: scale(1); } }
+  .onb-dot { transition: width 0.3s ease, background 0.3s ease; }
+  .terms { position: absolute; bottom: 2px; left: 16px; right: 16px; font-size: 12px; color: #111; text-align: center; line-height: 1.5; }
+  .terms .link { color: #111; text-decoration: underline; font-weight: 600; cursor: pointer; }
+
+  .home-screen { background: #ffffff; color: #111; padding: 16px; position: relative; min-height: 100vh; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  .home-header { padding: 8px 0 16px; }
+  .home-title { font-size: 28px; font-weight: 800; color: #111; }
+  .home-sub { font-size: 14px; color: #6b7280; margin-top: 4px; }
+  .home-card { background: #ffffff; border-radius: 20px; padding: 20px; margin-bottom: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+  .home-card-title { font-size: 18px; font-weight: 700; color: #111; margin-bottom: 4px; }
+  .home-card-sub { font-size: 13px; color: #6b7280; margin-bottom: 16px; }
+  .home-section { font-size: 18px; font-weight: 700; color: #111; margin: 8px 0 12px; }
+  .home-request { display: flex; justify-content: space-between; align-items: center; background: #ffffff; border-radius: 16px; padding: 14px; margin-bottom: 10px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+  .home-req-title { font-size: 15px; font-weight: 600; color: #111; }
+  .home-req-meta { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .home-badge { background: #e5e7eb; color: #2563eb; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+  .home-tabbar { position: absolute; bottom: 0; left: 0; right: 0; height: 72px; background: #ffffff; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-around; align-items: center; padding-bottom: 8px; }
+  .home-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: #6b7280; cursor: pointer; padding: 4px 8px; }
+  .home-tab.active { color: #2563eb; }
+  .home-tab svg { pointer-events: none; }
+  .hide-scroll::-webkit-scrollbar { display: none; }
+  .home-tab span { font-weight: 600; }
+
+  .login-screen { background: #ffffff; color: #111; position: relative; }
+  .login-wrap { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+  .login-card { background: #ffffff; border-radius: 20px; padding: 28px 28px 24px; width: 100%; max-width: 360px; min-height: 60vh; margin-top: 120px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: flex; flex-direction: column; justify-content: center; }
+  .login-title { font-size: 32px; font-weight: 800; color: #111; margin-bottom: 24px; text-align: center; }
+  .login-input { background: #f5f5f5; border: 1px solid #e5e7eb; color: #111; border-radius: 999px; padding: 16px 48px 16px 20px; font-size: 16px; font-family: "Google Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .login-input::placeholder { color: #9ca3af; font-family: "Google Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 400; }
+  .input-wrap { position: relative; }
+  .eye { position: absolute; right: 16px; top: 46%; transform: translateY(-50%); cursor: pointer; display: flex; align-items: center; }
+  .login-card .form-label { font-weight: 700; color: #111; }
+  .btn-login { background: #2563eb; color: #fff; border: none; border-radius: 999px; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 16px; display: flex; align-items: center; justify-content: center; min-height: 48px; transition: opacity 0.2s; }
+  .btn-login.dimmed { opacity: 0.5; cursor: not-allowed; }
+  .btn-login .spinner { margin: 0 auto; }
+  .forgot-link { color: #111; text-decoration: underline; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .forgot-link.active { color: #2563eb; }
+  .guest-link { color: #111; text-decoration: underline; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .strength { display: flex; align-items: center; gap: 8px; margin: 6px 0 12px; }
+  .strength-bar { flex: 1; height: 6px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+  .strength-fill { height: 100%; border-radius: 999px; transition: width 0.2s, background 0.2s; }
+  .strength-label { font-size: 12px; font-weight: 700; }
+  .signup-link { color: #2563eb; text-decoration: underline; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .guest-link.active { color: #2563eb; }
+
+
+  .job-card { display: flex; justify-content: space-between; align-items: flex-start; }
+  .job-info { flex: 1; }
+  .job-info .job-title { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+  .job-info .job-cat { font-size: 13px; color: #a8a8a8; margin-bottom: 8px; }
+  .job-info .job-loc { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #a8a8a8; margin-bottom: 8px; }
+  .detail-header { margin-bottom: 16px; }
+  .detail-header .cust { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; background: #2a2a2a; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; }
+  .photo-row { display: flex; gap: 10px; margin-bottom: 16px; overflow-x: auto; }
+  .photo { width: 88px; height: 88px; border-radius: 12px; background: #2a2a2a; border: 1px solid #3a3a3a; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #666; }
+  .chat-messages { flex: 1; overflow-y: auto; padding-bottom: 14px; }
+  .msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; margin-bottom: 10px; font-size: 15px; line-height: 1.4; }
+  .msg.me { align-self: flex-end; background: #00d4ff; color: #111; border-bottom-right-radius: 4px; }
+  .msg.them { align-self: flex-start; background: #2a2a2a; border: 1px solid #3a3a3a; color: #fff; border-bottom-left-radius: 4px; }
+  .chat-input { display: flex; gap: 8px; padding-top: 8px; border-top: 1px solid #3a3a3a; }
+  .chat-input input { flex: 1; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 24px; padding: 10px 16px; color: #fff; font-size: 15px; outline: none; font-family: "Google Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .chat-input input::placeholder { color: #666; font-family: "Google Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 400; }
+  .chat-input button { background: #ff6b00; border: none; border-radius: 24px; width: 44px; height: 44px; cursor: pointer; font-size: 18px; color: #fff; }
+  .hint { font-size: 12px; color: #666; text-align: center; margin-top: 10px; }
+  .quote-tag { font-weight: 700; color: #00d4ff; font-size: 14px; }
+  .form-label { font-size: 13px; color: #a8a8a8; margin-bottom: 6px; display: block; }
+  .category-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .category-row .chip { flex: 1; text-align: center; cursor: pointer; }
+</style>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAnalytics } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js';
+const firebaseConfig = {
+  apiKey: 'AIzaSyC8ZvJE2v4bFREgt4iyYzydUH-2Bc2jthQ',
+  authDomain: 'pulse-d16c6.firebaseapp.com',
+  projectId: 'pulse-d16c6',
+  storageBucket: 'pulse-d16c6.firebasestorage.app',
+  messagingSenderId: '360914803301',
+  appId: '1:360914803301:web:8b237e72b9dd8c52c4448c',
+  measurementId: 'G-E1N6LHL2SY'
+};
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+</script>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState } = React;
+
+const IconUser = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </svg>
+);
+const IconWrench = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+  </svg>
+);
+
+const WELCOME_SLIDES = [
+  'https://www.codebuff.com/api/v1/generate-image/edddd346-f126-4c74-a7ad-3db5b8e3cb11.jpg',
+  'https://www.codebuff.com/api/v1/generate-image/a78b175b-306c-4374-b92d-296bc0f28a9b.jpg',
+  'https://www.codebuff.com/api/v1/generate-image/ad8b3740-9b86-450f-a0c9-8faa208812b5.jpg',
+];
+
+const ONBOARDING_SLIDES = [
+  { title: 'Post a problem', body: 'Customers describe what is broken, add photos, location and a budget. A nearby technician responds fast.' },
+  { title: 'Technicians respond', body: 'Repair pros see open jobs nearby, send a quote and chat with the customer before accepting.' },
+  { title: 'Get it fixed', body: 'Track the job from quote to completion. Agree the price with your technician in chat, then rate them when done.' },
+];
+
+const CheckIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+);
+
+function OnbDemo({ idx }) {
+  return (
+    <div className="onb-demo">
+      <div className="demo-screen">
+        <div className="demo-status"><span>9:41</span></div>
+        {idx === 0 && (
+          <div className="demo-body">
+            <div className="demo-h">Post a problem</div>
+            <div className="demo-inputs">
+              <div className="demo-photo">
+                <div className="demo-ph">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#93a4fd" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                </div>
+                <div className="demo-img" />
+                <div className="demo-cursor">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="#111" stroke="#ffffff" strokeWidth="1.5"><path d="M4 2l6.4 18 2.4-7.2 7.2-2.4L4 2z" /></svg>
+                </div>
+              </div>
+              <div className="demo-field"><span className="demo-type">Leaking kitchen tap</span></div>
+              <div className="demo-field" style={{ minHeight: 18, position: 'relative' }}>
+                <span className="demo-chip">Plumbing</span>
+                <div className="demo-cursor demo-cursor-cat">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="#111" stroke="#ffffff" strokeWidth="1.5"><path d="M4 2l6.4 18 2.4-7.2 7.2-2.4L4 2z" /></svg>
+                </div>
+              </div>
+              <div className="demo-field"><span className="demo-budget">Budget · $60</span></div>
+              <div className="demo-post-wrap">
+                <div className="demo-post">Post</div>
+                <div className="demo-cursor demo-cursor-post">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="#111" stroke="#ffffff" strokeWidth="1.5"><path d="M4 2l6.4 18 2.4-7.2 7.2-2.4L4 2z" /></svg>
+                </div>
+              </div>
+            </div>
+            <div className="demo-check-center">
+              <div className="demo-check demo-check-lg">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+              </div>
+            </div>
+            <div className="demo-btn" style={{ position: 'absolute', bottom: 8, left: 12, right: 12, width: 'auto', flex: 'none' }}>Next</div>
+          </div>
+        )}
+        {idx === 1 && (
+          <div className="demo-body">
+            <div className="demo-h">Technicians respond</div>
+            <div className="demo-person">
+              <div className="demo-avatar">JM</div>
+              <div>
+                <div className="demo-name">James M.</div>
+                <div className="demo-sub">Plumber · 4.9 rating</div>
+              </div>
+            </div>
+            <div className="demo-bubble">I can fix that today at 3pm.</div>
+            <div className="demo-quote">Quote · $45</div>
+            <div className="demo-final" style={{ position: 'relative' }}>
+              <div className="demo-check"><CheckIcon /></div>
+              <div className="demo-btn demo-accept">Accept quote</div>
+              <div className="demo-cursor demo-cursor2">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="#111" stroke="#ffffff" strokeWidth="1.5"><path d="M4 2l6.4 18 2.4-7.2 7.2-2.4L4 2z" /></svg>
+              </div>
+            </div>
+            <div className="demo-accepted">Quote accepted</div>
+          </div>
+        )}
+        {idx === 2 && (
+          <div className="demo-body">
+            <div className="demo-h">Get it fixed</div>
+            <div className="d3-wrap">
+              <div className="d3-scene d3-a">
+                <div className="d3-card">
+                  <div className="d3-card-top">
+                    <div className="demo-avatar">SK</div>
+                    <div>
+                      <div className="demo-name">Sarah K. · Customer</div>
+                      <div className="demo-sub">Leaking kitchen tap · 2 km away</div>
+                    </div>
+                  </div>
+                  <div className="d3-budget">Budget · $60</div>
+                  <div className="d3-respond">Respond</div>
+                  <div className="d3-cursor">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="#111" stroke="#ffffff" strokeWidth="1.5"><path d="M4 2l6.4 18 2.4-7.2 7.2-2.4L4 2z" /></svg>
+                  </div>
+                  <div className="d3-sent"><span className="d3-tick"><CheckIcon /></span>Quote sent · $45</div>
+                </div>
+              </div>
+              <div className="d3-scene d3-b">
+                <div className="demo-timeline">
+                  {['Quoted', 'Accepted', 'In progress', 'Completed'].map((s, i) => (
+                    <div key={s} className={'demo-step d3-' + i}><span className="demo-dot"><CheckIcon /></span>{s}</div>
+                  ))}
+                </div>
+                <div className="demo-progress"><div className="demo-fill" /></div>
+                <div className="demo-pill">Job completed</div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Onboarding({ show }) {
+  const [idx, setIdx] = React.useState(0);
+  const [dir, setDir] = React.useState('forward');
+  const [typed1, setTyped1] = React.useState('');
+  const [typed2, setTyped2] = React.useState('');
+  const [activeLine, setActiveLine] = React.useState(1);
+  const [cursorOn, setCursorOn] = React.useState(true);
+  const isLast = idx === ONBOARDING_SLIDES.length - 1;
+  const goTo = (next) => {
+    setDir(next > idx ? 'forward' : 'back');
+    setIdx(next);
+  };
+  React.useEffect(() => {
+    if (idx !== 0) { setTyped1(''); setTyped2(''); return; }
+    setTyped1(''); setTyped2(''); setActiveLine(1);
+    const line1 = 'Welcome to';
+    const line2 = 'Pulse';
+    let i = 0, j = 0, phase = 0;
+    const id = setInterval(() => {
+      if (phase === 0) {
+        if (i < line1.length) { i++; setTyped1(line1.slice(0, i)); }
+        else { phase = 1; setActiveLine(2); }
+      } else {
+        if (j < line2.length) { j++; setTyped2(line2.slice(0, j)); }
+        else { clearInterval(id); }
+      }
+    }, 90);
+    return () => clearInterval(id);
+  }, [idx]);
+  React.useEffect(() => {
+    const id = setInterval(() => setCursorOn((v) => !v), 500);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="screen active login-screen" style={{ background: '#ffffff', color: '#111', display: 'flex', flexDirection: 'column', padding: 24, justifyContent: 'space-between' }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        {!isLast && <span style={{ color: '#6b7280', fontWeight: 600, cursor: 'pointer' }} onClick={() => show('welcome')}>Skip</span>}
+      </div>
+      {idx === 0 && (
+        <div style={{ width: '100%', marginLeft: 8, marginTop: 32, marginBottom: 16, textAlign: 'left' }}>
+          <div style={{ fontSize: 30, fontWeight: 800, color: '#111', lineHeight: 1.05, letterSpacing: -0.5 }}>
+            {typed1}{activeLine === 1 ? <span style={{ opacity: cursorOn ? 1 : 0, color: '#111' }}>|</span> : ''}
+          </div>
+          <div style={{ fontSize: 30, fontWeight: 800, color: '#2563eb', lineHeight: 1.05, letterSpacing: -0.5 }}>
+            {typed2}{activeLine === 2 ? <span style={{ opacity: cursorOn ? 1 : 0, color: '#2563eb' }}>|</span> : ''}
+          </div>
+        </div>
+      )}
+      <div key={idx} className={'onb-slide' + (dir === 'back' ? ' back' : '')} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <OnbDemo idx={idx} />
+        <div style={{ display: 'none' }} aria-hidden="true">
+          {idx === 0 && <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>}
+          {idx === 1 && <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>}
+          {idx === 2 && <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>}
+        </div>
+        <h1 style={{ fontSize: 26, fontWeight: 800, color: '#111', marginBottom: 12 }}>{ONBOARDING_SLIDES[idx].title}</h1>
+        <p style={{ fontSize: 15, color: '#6b7280', lineHeight: 1.6, maxWidth: 320 }}>{ONBOARDING_SLIDES[idx].body}</p>
+      </div>
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 24 }}>
+          {ONBOARDING_SLIDES.map((_, i) => (
+            <div key={i} className="onb-dot" onClick={() => goTo(i)} style={{ width: i === idx ? 24 : 8, height: 8, borderRadius: 4, background: i === idx ? '#2563eb' : '#e5e7eb', cursor: 'pointer' }}></div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          {idx > 0 && (
+            <button className="btn" style={{ flex: 1, background: '#e5e7eb', color: '#111', borderRadius: 999, padding: 14, fontSize: 16, fontWeight: 700, border: 'none', cursor: 'pointer' }} onClick={() => goTo(idx - 1)}>Back</button>
+          )}
+          <button className="btn btn-login" style={{ flex: 2, marginTop: 0 }} onClick={() => { if (isLast) show('welcome'); else goTo(idx + 1); }}>
+            {isLast ? 'Get started' : 'Next'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Welcome({ show }) {
+  const [selected, setSelected] = React.useState(null);
+  const [loading, setLoading] = React.useState(false);
+  const [slide, setSlide] = React.useState(0);
+  React.useEffect(() => {
+    const id = setInterval(() => setSlide((s) => (s + 1) % WELCOME_SLIDES.length), 3500);
+    return () => clearInterval(id);
+  }, []);
+
+  const handleNext = () => {
+    if (!selected || loading) return;
+    setLoading(true);
+    setTimeout(() => show('login'), 1200);
+  };
+
+  const cardClass = (key) => {
+    let c = 'card choice-card';
+    if (selected === key) c += ' selected';
+    else if (selected) c += ' dimmed';
+    return c;
+  };
+
+  return (
+    <div id="welcome" className="screen active welcome-screen">
+      <div className="blue-fade"></div>
+      <div className="banner">
+        {WELCOME_SLIDES.map((src, i) => (
+          <div key={i} className={'slide' + (i === slide ? ' active' : '')} style={{ backgroundImage: 'url(' + src + ')' }}></div>
+        ))}
+        <div className="banner-fade"></div>
+      </div>
+      <div className="hero">
+        <div className="select-role">Select your role</div>
+        <div className="choice">
+          <div className={cardClass('customer')} onClick={() => !loading && setSelected('customer')}>
+            <div className="card-row">
+              <div className="icon"><IconUser /></div>
+              <div>
+                <h3>Customer</h3>
+                <p>Post faults, get quotes from nearby techs.</p>
+              </div>
+            </div>
+          </div>
+          <div className={cardClass('technician')} onClick={() => !loading && setSelected('technician')}>
+            <div className="card-row">
+              <div className="icon"><IconWrench /></div>
+              <div>
+                <h3>I fix repairs</h3>
+                <p>Technician. Find jobs, set your price.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button className={'next-btn' + (selected && !loading ? '' : ' dimmed')} onClick={handleNext} disabled={!selected || loading}>
+          {loading ? <div className="spinner"></div> : 'Next'}
+        </button>
+      </div>
+      <div className="terms">
+        By continuing you agree to the <span className="link">Terms of Service</span> and <span className="link">Privacy Policy</span>.
+      </div>
+    </div>
+  );
+}
+
+function Login({ show }) {
+  const [forgotActive, setForgotActive] = React.useState(false);
+  const [guestActive, setGuestActive] = React.useState(false);
+  const [showPass, setShowPass] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
+
+  const handleLogin = () => {
+    if (loading) return;
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      show('home');
+    }, 1200);
+  };
+  return (
+    <div id="login" className="screen active login-screen">
+      <div style={{ position: 'absolute', top: 32, left: 16, display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer', zIndex: 2, color: '#111', fontWeight: 600 }} onClick={() => show('welcome')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back
+      </div>
+      <div className="login-wrap">
+        <div className="login-card">
+          <h1 className="login-title">Log in</h1>
+          <div className="form-label">Email</div>
+          <input type="email" className="input login-input" placeholder="you@example.com" />
+          <div className="form-label">Password</div>
+          <div className="input-wrap">
+            <input type={showPass ? 'text' : 'password'} className="input login-input" placeholder="••••••••" />
+            <span className="eye" onClick={() => setShowPass((v) => !v)}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                {showPass ? (
+                  <>
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </>
+                )}
+              </svg>
+            </span>
+          </div>
+          <div style={{ textAlign: 'right', marginTop: 0, marginBottom: 2 }}>
+            <span className={'forgot-link' + (forgotActive ? ' active' : '')} onClick={() => show('forgot')}>Forgot password?</span>
+          </div>
+          <button className={'btn btn-login' + (loading ? ' dimmed' : '')} onClick={handleLogin} disabled={loading}>
+            {loading ? <div className="spinner"></div> : 'Log in'}
+          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0' }}>
+            <div style={{ flex: 1, height: 1, background: '#e5e7eb' }}></div>
+            <span style={{ fontSize: 13, color: '#9ca3af', fontWeight: 600 }}>or</span>
+            <div style={{ flex: 1, height: 1, background: '#e5e7eb' }}></div>
+          </div>
+          <button onClick={() => show('home')} style={{ width: '100%', background: '#ffffff', color: '#111', border: '1px solid #e5e7eb', borderRadius: 999, padding: 14, fontSize: 16, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            Sign in with Google
+          </button>
+          <div style={{ textAlign: 'center', marginTop: 20 }}>
+            <span className="signup-link" onClick={() => show('signup')}>Don't have an account? Sign up</span>
+          </div>
+        </div>
+        <div style={{ textAlign: 'center', marginTop: 24 }}>
+          <span className={'guest-link' + (guestActive ? ' active' : '')} onClick={() => { setGuestActive(true); show('home'); }}>Continue as guest</span>
+        </div>
+      </div>
+      <div className="terms">
+        By continuing you agree to the <span className="link">Terms of Service</span> and <span className="link">Privacy Policy</span>.
+      </div>
+    </div>
+  );
+}
+
+function Signup({ show }) {
+  const [name, setName] = React.useState('');
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [confirm, setConfirm] = React.useState('');
+  const [showPass, setShowPass] = React.useState(false);
+  const [showConfirm, setShowConfirm] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
+
+  const handleSignup = () => {
+    if (loading) return;
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      show('home');
+    }, 1200);
+  };
+
+  const strength = (() => {
+    let s = 0;
+    if (password.length >= 8) s++;
+    if (/[0-9]/.test(password)) s++;
+    if (/[a-zA-Z]/.test(password)) s++;
+    if (/[^a-zA-Z0-9]/.test(password)) s++;
+    return s;
+  })();
+  const strengthLabel = strength <= 1 ? 'Weak' : strength === 2 ? 'Fair' : strength === 3 ? 'Good' : 'Strong';
+  const strengthColor = strength <= 1 ? '#ef4444' : strength === 2 ? '#f59e0b' : strength === 3 ? '#3b82f6' : '#22c55e';
+
+  return (
+    <div id="signup" className="screen active login-screen">
+      <div style={{ position: 'absolute', top: 32, left: 16, display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer', zIndex: 2, color: '#111', fontWeight: 600 }} onClick={() => show('welcome')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back
+      </div>
+      <div className="login-wrap">
+        <div className="login-card" style={{ marginTop: 60 }}>
+          <h1 className="login-title">Sign up</h1>
+          <div className="form-label">Full name</div>
+          <input type="text" className="input login-input" placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} />
+          <div className="form-label">Email</div>
+          <input type="email" className="input login-input" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <div className="form-label">Password</div>
+          <div className="input-wrap">
+            <input type={showPass ? 'text' : 'password'} className="input login-input" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <span className="eye" onClick={() => setShowPass((v) => !v)}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                {showPass ? (
+                  <>
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </>
+                )}
+              </svg>
+            </span>
+          </div>
+          {password.length > 0 && (
+            <div className="strength">
+              <div className="strength-bar">
+                <div className="strength-fill" style={{ width: (strength / 4) * 100 + '%', background: strengthColor }}></div>
+              </div>
+              <span className="strength-label" style={{ color: strengthColor }}>{strengthLabel}</span>
+            </div>
+          )}
+          <div className="form-label">Re-type password</div>
+          <div className="input-wrap">
+            <input type={showConfirm ? 'text' : 'password'} className="input login-input" placeholder="••••••••" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <span className="eye" onClick={() => setShowConfirm((v) => !v)}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                {showConfirm ? (
+                  <>
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </>
+                )}
+              </svg>
+            </span>
+          </div>
+          <button className={'btn btn-login' + (loading ? ' dimmed' : '')} onClick={handleSignup} disabled={loading}>
+            {loading ? <div className="spinner"></div> : 'Create account'}
+          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0' }}>
+            <div style={{ flex: 1, height: 1, background: '#e5e7eb' }}></div>
+            <span style={{ fontSize: 13, color: '#9ca3af', fontWeight: 600 }}>or</span>
+            <div style={{ flex: 1, height: 1, background: '#e5e7eb' }}></div>
+          </div>
+          <button onClick={() => show('home')} style={{ width: '100%', background: '#ffffff', color: '#111', border: '1px solid #e5e7eb', borderRadius: 999, padding: 14, fontSize: 16, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            Sign up with Google
+          </button>
+          <div style={{ textAlign: 'center', marginTop: 12 }}>
+            <span className="signup-link" onClick={() => show('login')}>Already have an account? Sign in</span>
+          </div>
+        </div>
+      </div>
+      <div className="terms">
+        By continuing you agree to the <span className="link">Terms of Service</span> and <span className="link">Privacy Policy</span>.
+      </div>
+    </div>
+  );
+}
+
+const PREVIEW_SERVICES = [
+  { letter: 'E', name: 'Electrical' }, { letter: 'P', name: 'Plumbing' }, { letter: 'C', name: 'Cooking' },
+  { letter: 'A', name: 'Auto' }, { letter: 'S', name: 'Solar' }, { letter: 'H', name: 'HVAC' },
+  { letter: 'R', name: 'Roofing' }, { letter: 'L', name: 'Locksmith' }, { letter: 'W', name: 'Welding' },
+];
+const PREVIEW_QUESTIONS = [
+  { text: 'How much to fix a leaking tap in Mbare?' },
+  { text: 'Best solar inverter for a 3-bedroom house?' },
+  { text: 'My fridge stopped cooling, compressor issue?' },
+];
+const PREVIEW_POSTS = [
+  { user: 'tariro_m', av: 'TM', img: 'https://www.codebuff.com/api/v1/generate-image/3c4a716f-e665-4353-99bc-8580866a00c2.jpg', desc: 'Water pump stopped this morning. Humming sound but no water. Anyone available today?', time: '2h ago' },
+  { user: 'kudzai_t', av: 'KT', img: 'https://www.codebuff.com/api/v1/generate-image/6918ba9d-665d-444f-bd70-d0002473d509.jpg', desc: 'Kitchen socket sparks when plugging in kettle. Need an electrician urgently.', time: '3h ago' },
+  { user: 'chiedza_r', av: 'CR', img: 'https://www.codebuff.com/api/v1/generate-image/1e8b2d29-e290-4671-8f40-7f651842ba95.jpg', desc: 'Solar inverter trips after rain. Panel looks cracked. Can someone inspect?', time: '5h ago' },
+  { user: 'tendai_m', av: 'TM', img: 'https://www.codebuff.com/api/v1/generate-image/e4363a52-9e9a-41c8-acda-bdeb66e20c73.jpg', desc: 'Outdoor tap leaking badly, flooding garden. Need plumber ASAP.', time: '6h ago' },
+  { user: 'rudo_k', av: 'RK', img: 'https://www.codebuff.com/api/v1/generate-image/3c4a716f-e665-4353-99bc-8580866a00c2.jpg', desc: 'Pump pressure very low. Tank fills slowly. What could be the issue?', time: '8h ago' },
+  { user: 'farai_n', av: 'FN', img: 'https://www.codebuff.com/api/v1/generate-image/6918ba9d-665d-444f-bd70-d0002473d509.jpg', desc: 'Lights flickering in living room. New wiring or faulty switch?', time: '10h ago' },
+  { user: 'shamiso_c', av: 'SC', img: 'https://www.codebuff.com/api/v1/generate-image/1e8b2d29-e290-4671-8f40-7f651842ba95.jpg', desc: 'Want to upgrade to 5kVA inverter. Recommendations for reliable brands?', time: '12h ago' },
+  { user: 'blessing_d', av: 'BD', img: 'https://www.codebuff.com/api/v1/generate-image/e4363a52-9e9a-41c8-acda-bdeb66e20c73.jpg', desc: 'Geyser not heating. Element or thermostat? Need diagnosis.', time: '1d ago' },
+  { user: 'nyasha_p', av: 'NP', img: 'https://www.codebuff.com/api/v1/generate-image/3c4a716f-e665-4353-99bc-8580866a00c2.jpg', desc: 'Borehole pump running but no water. Could be a blocked pipe.', time: '1d ago' },
+  { user: 'takudzwa_z', av: 'TZ', img: 'https://www.codebuff.com/api/v1/generate-image/6918ba9d-665d-444f-bd70-d0002473d509.jpg', desc: 'Need full house rewire. 4-bedroom, Borrowdale. Quotes welcome.', time: '2d ago' },
+];
+
+function QuestionSlideshow() {
+  const [idx, setIdx] = React.useState(0);
+  React.useEffect(() => {
+    const t = setInterval(() => setIdx((i) => (i + 1) % PREVIEW_QUESTIONS.length), 30000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div>
+      <div style={{ width: '100%', height: 90, background: '#ffffff', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.06)', border: '1px solid #e5e7eb' }}>
+        <span style={{ fontSize: 13, color: '#111', fontWeight: 600, lineHeight: 1.4, textAlign: 'center' }}>{PREVIEW_QUESTIONS[idx].text}</span>
+      </div>
+      <div style={{ display: 'flex', gap: 6, marginTop: 8, justifyContent: 'center' }}>
+        {PREVIEW_QUESTIONS.map((_, i) => (
+          <div key={i} style={{ width: i === idx ? 16 : 6, height: 6, borderRadius: 3, background: i === idx ? '#2563eb' : '#e5e7eb', transition: 'width 0.2s' }}></div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Home({ show }) {
+  return (
+    <div id="home" className="screen active home-screen" style={{ background: '#ffffff', color: '#111', padding: 0, overflowY: 'auto' }}>
+      {/* Top navbar */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #e5e7eb', background: '#ffffff', position: 'sticky', top: 0, zIndex: 5 }}>
+        <div style={{ fontSize: 26, fontWeight: 900, color: '#2563eb' }}>Pulse</div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ cursor: 'pointer', padding: 4 }} onClick={() => show('notifications')}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          </div>
+          <div style={{ cursor: 'pointer', padding: 4 }} onClick={() => show('post')}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+        </div>
+      </div>
+
+      {/* Boost your request */}
+      <div style={{ margin: '12px 16px 4px', background: '#fef3c7', borderRadius: 12, padding: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#111' }}>Boost your request</div>
+          <div style={{ fontSize: 11, color: '#6b7280' }}>Get 3x more quotes with a free boost.</div>
+        </div>
+        <button style={{ background: '#f59e0b', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 10px', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>Boost</button>
+      </div>
+
+      {/* Trending this week */}
+      <div style={{ padding: '12px 16px 4px' }}>
+        <div style={{ fontSize: 16, fontWeight: 800, color: '#111', marginBottom: 8 }}>Trending this week</div>
+        <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 4 }} className="hide-scroll">
+          {PREVIEW_POSTS.slice(0, 4).map((p, i) => (
+            <div key={i} style={{ width: 136, flexShrink: 0, cursor: 'pointer' }}>
+              <div style={{ width: 136, height: 136, borderRadius: 16, background: '#f3f4f6', overflow: 'hidden', boxShadow: '0 6px 16px rgba(0,0,0,0.08)', marginBottom: 8 }}>
+                <img src={p.img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+              </div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#111', lineHeight: 1.3 }}>{p.desc.slice(0, 48)}…</div>
+              <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 2 }}>{p.time}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Services offered */}
+      <div style={{ padding: '16px 16px 8px' }}>
+        <div style={{ fontSize: 18, fontWeight: 800, color: '#111', marginBottom: 12 }}>Services offered</div>
+        <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 8, scrollbarWidth: 'none', msOverflowStyle: 'none' }} className="hide-scroll">
+          {PREVIEW_SERVICES.map((s, i) => (
+            <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 72, flexShrink: 0 }}>
+              <div style={{ width: 68, height: 68, borderRadius: 34, border: '2px solid #2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#ffffff' }}>
+                <div style={{ width: 56, height: 56, borderRadius: 28, background: '#dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span style={{ fontSize: 22, fontWeight: 800, color: '#2563eb' }}>{s.letter}</span>
+                </div>
+              </div>
+              <span style={{ fontSize: 11, color: '#111', marginTop: 4, fontWeight: 600, textAlign: 'center' }}>{s.name}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Hero: questions slideshow */}
+      <div style={{ padding: '8px 16px' }}>
+        <div style={{ fontSize: 18, fontWeight: 800, color: '#111', marginBottom: 12 }}>Questions</div>
+        <QuestionSlideshow />
+      </div>
+
+      {/* Feed */}
+      <div style={{ padding: '8px 16px 80px' }}>
+        <div style={{ fontSize: 18, fontWeight: 800, color: '#111', marginBottom: 12 }}>Recent posts</div>
+        {PREVIEW_POSTS.map((p, i) => (
+          <div key={i} style={{ background: '#ffffff', borderRadius: 16, marginBottom: 16, overflow: 'hidden', boxShadow: '0 6px 20px rgba(0,0,0,0.08)' }}>
+            {i === 2 && <div style={{ background: '#f3f4f6', padding: '4px 12px', fontSize: 11, fontWeight: 700, color: '#6b7280', display: 'flex', alignItems: 'center', gap: 4 }}>Sponsored <span style={{ color: '#9ca3af' }}>• Ad</span></div>}
+            <div style={{ display: 'flex', alignItems: 'center', padding: 12, gap: 8 }}>
+              <div style={{ width: 36, height: 36, borderRadius: 18, background: '#dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#2563eb' }}>{p.av}</span>
+              </div>
+              <span style={{ fontSize: 15, fontWeight: 700, color: '#111', flex: 1 }}>{p.user}</span>
+              <button style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 999, padding: '6px 14px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Contact</button>
+            </div>
+            <img src={p.img} alt="" style={{ width: '100%', height: 200, objectFit: 'cover', display: 'block', background: '#f3f4f6' }} />
+            <div style={{ padding: 12 }}>
+              <div style={{ fontSize: 13, color: '#111', lineHeight: 1.5 }}>{p.desc}</div>
+              <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}>{p.time}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+    </div>
+  );
+}
+
+const POST_CATEGORIES = [
+  { label: 'Water pump', value: 'water_pump' },
+  { label: 'Electrical', value: 'electrical' },
+  { label: 'Plumbing', value: 'plumbing' },
+  { label: 'Solar', value: 'solar' },
+  { label: 'General', value: 'general' },
+];
+
+function Post({ show }) {
+  const [img, setImg] = React.useState(null);
+  const [photos, setPhotos] = React.useState([]);
+  const [category, setCategory] = React.useState('water_pump');
+  const [catOpen, setCatOpen] = React.useState(false);
+  const [location, setLocation] = React.useState('Mbare, Harare');
+  const [date, setDate] = React.useState('');
+  return (
+    <div id="post" className="screen active" style={{ background: '#ffffff', color: '#111' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontWeight: 600 }} onClick={() => show('home')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back
+      </div>
+      <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 16, color: '#111' }}>Post a problem</h1>
+      <div style={{ marginBottom: 16 }}>
+        {img ? (
+          <div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+              <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', border: '1px solid #e5e7eb' }}>
+                <img src={img} alt="" style={{ width: '100%', height: 120, objectFit: 'cover', display: 'block' }} />
+                <button onClick={() => setImg(null)} aria-label="Remove image" style={{ position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, background: 'rgba(0,0,0,0.6)', color: '#fff', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
+              <div onClick={() => setImg('https://www.codebuff.com/api/v1/generate-image/6918ba9d-665d-444f-bd70-d0002473d509.jpg')} style={{ borderRadius: 12, border: '1px dashed #d1d5db', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#6b7280', fontSize: 12, fontWeight: 600, background: '#f9fafb' }}>
+                <div style={{ textAlign: 'center' }}>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.6 }}><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/></svg>
+                  <div>Add photo (2/4)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div style={{ minHeight: 208, borderRadius: 12, border: '1px dashed #d1d5db', padding: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 6, background: '#ffffff' }}>
+            <div style={{ width: 44, height: 44, borderRadius: 22, border: '1px solid #e5e7eb', background: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.6 }}><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg>
+            </div>
+            <p style={{ fontWeight: 600, fontSize: 14, color: '#111', margin: 0 }}>Drop your image here</p>
+            <p style={{ color: '#6b7280', fontSize: 12, margin: 0 }}>PNG, JPG (max. 2MB)</p>
+            <button onClick={() => setImg('https://www.codebuff.com/api/v1/generate-image/3c4a716f-e665-4353-99bc-8580866a00c2.jpg')} style={{ marginTop: 8, background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 8, padding: '8px 14px', fontSize: 13, fontWeight: 600, color: '#111', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.6 }}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              Select image
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="form-label" style={{ color: '#6b7280', fontWeight: 700 }}>Title</div>
+      <input type="text" className="input" style={{ background: '#f3f4f6', border: '1px solid #e5e7eb', color: '#111', borderRadius: 999, marginBottom: 12 }} placeholder="e.g. Water pump won't start" />
+      <div className="form-label" style={{ color: '#6b7280', fontWeight: 700 }}>Description</div>
+      <textarea className="input" style={{ background: '#f3f4f6', border: '1px solid #e5e7eb', color: '#111', borderRadius: 16, height: 96, resize: 'none', marginBottom: 12 }} placeholder="What's not working?" />
+      <div className="form-label" style={{ color: '#6b7280', fontWeight: 700 }}>Category</div>
+      <div style={{ position: 'relative', marginBottom: 12 }}>
+        <button onClick={() => setCatOpen(!catOpen)} style={{ width: '100%', background: '#f3f4f6', border: '1px solid #e5e7eb', color: '#111', borderRadius: 12, padding: '10px 14px', fontSize: 14, textAlign: 'left', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{POST_CATEGORIES.find(c => c.value === category)?.label}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        {catOpen && (
+          <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', zIndex: 10, overflow: 'hidden' }}>
+            {POST_CATEGORIES.map(c => (
+              <div key={c.value} onClick={() => { setCategory(c.value); setCatOpen(false); }} style={{ padding: '10px 14px', fontSize: 14, color: '#111', cursor: 'pointer', background: category === c.value ? '#dbeafe' : '#ffffff' }}>
+                {c.label}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="form-label" style={{ color: '#6b7280', fontWeight: 700 }}>Location</div>
+      <div style={{ position: 'relative', marginBottom: 12 }}>
+        <input type="text" className="input" style={{ background: '#f3f4f6', border: '1px solid #e5e7eb', color: '#111', borderRadius: 999, marginBottom: 0, paddingRight: 40 }} placeholder="Mbare, Harare" value={location} onChange={(e) => setLocation(e.target.value)} />
+        <span style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', color: '#2563eb', cursor: 'pointer' }}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </span>
+      </div>
+      <div className="form-label" style={{ color: '#6b7280', fontWeight: 700 }}>Preferred visit date</div>
+      <input type="date" className="input" style={{ background: '#f3f4f6', border: '1px solid #e5e7eb', color: '#111', borderRadius: 999, marginBottom: 12 }} value={date} onChange={(e) => setDate(e.target.value)} />
+      <div style={{ fontSize: 12, color: '#2563eb', fontWeight: 600, marginBottom: 12 }}>
+        💡 Typical budget for {POST_CATEGORIES.find(c => c.value === category)?.label}: $20–$60
+      </div>
+      <div className="form-label" style={{ color: '#6b7280', fontWeight: 700 }}>Urgency</div>
+      <div className="category-row">
+        <div className="chip" style={{ background: '#e5e7eb', color: '#111' }}>Low</div>
+        <div className="chip" style={{ background: '#f59e0b', color: '#111' }}>Medium</div>
+        <div className="chip" style={{ background: '#e5e7eb', color: '#111' }}>High</div>
+        <div className="chip" style={{ background: '#ef4444', color: '#fff' }}>Urgent</div>
+      </div>
+      <div className="form-label" style={{ color: '#6b7280', fontWeight: 700 }}>Budget (USD)</div>
+      <input type="number" className="input" style={{ background: '#f3f4f6', border: '1px solid #e5e7eb', color: '#111', borderRadius: 999, marginBottom: 12 }} placeholder="$40" />
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button className="btn" style={{ flex: 1, background: '#e5e7eb', color: '#111', borderRadius: 999, padding: 14, fontWeight: 700, border: 'none', cursor: 'pointer' }} onClick={() => alert('Draft saved')}>Save draft</button>
+        <button className="btn btn-login" style={{ flex: 2, marginTop: 0 }} onClick={() => alert('Problem posted! Technicians will respond shortly.')}>Post problem</button>
+      </div>
+    </div>
+  );
+}
+
+function Jobs({ show }) {
+  return (
+    <div id="jobs" className="screen active" style={{ background: '#ffffff', color: '#111' }}>
+      <div className="bar" style={{ color: '#111' }}>
+        <div className="title" style={{ color: '#111' }}>Available Jobs</div>
+        <div style={{ fontSize: 20 }}></div>
+      </div>
+      <div className="category-row" style={{ marginBottom: 12 }}>
+        <div className="chip" style={{ background: '#2563eb', color: '#fff' }}>All</div>
+        <div className="chip" style={{ background: '#e5e7eb', color: '#111' }}>Water pump</div>
+        <div className="chip" style={{ background: '#e5e7eb', color: '#111' }}>Electrical</div>
+        <div className="chip" style={{ background: '#e5e7eb', color: '#111' }}>Urgent</div>
+      </div>
+      <div className="home-card" style={{ marginBottom: 12 }}>
+        <div className="job-card">
+          <div className="job-info">
+            <div className="job-title" style={{ color: '#111' }}>Water pump not starting</div>
+            <div className="job-cat" style={{ color: '#6b7280' }}>Water pump • Urgent</div>
+            <div className="job-loc" style={{ color: '#6b7280' }}>Mbare, Harare</div>
+            <div style={{ fontSize: 13, color: '#6b7280' }}>Posted 2h ago</div>
+          </div>
+          <button className="btn btn-login" style={{ width: 110, fontSize: 13, padding: 10, marginTop: 0 }} onClick={() => show('detail')}>Respond</button>
+        </div>
+      </div>
+      <div className="home-card" style={{ marginBottom: 12 }}>
+        <div className="job-card">
+          <div className="job-info">
+            <div className="job-title" style={{ color: '#111' }}>Socket sparking in kitchen</div>
+            <div className="job-cat" style={{ color: '#6b7280' }}>Electrical • High</div>
+            <div className="job-loc" style={{ color: '#6b7280' }}>Borrowdale, Harare</div>
+            <div style={{ fontSize: 13, color: '#6b7280' }}>Posted 5h ago</div>
+          </div>
+          <button className="btn btn-login" style={{ width: 110, fontSize: 13, padding: 10, marginTop: 0 }} onClick={() => show('detail')}>Respond</button>
+        </div>
+      </div>
+      <div className="hint" style={{ color: '#6b7280' }}>Tap a job to see details and quote</div>
+    </div>
+  );
+}
+
+function Detail({ show }) {
+  return (
+    <div id="detail" className="screen active" style={{ background: '#ffffff', color: '#111' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontWeight: 600 }} onClick={() => show('jobs')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back
+      </div>
+      <div className="home-card" style={{ marginBottom: 16 }}>
+        <div className="cust" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+          <div className="avatar" style={{ background: '#dbeafe', color: '#2563eb' }}>KC</div>
+          <div>
+            <div style={{ fontWeight: 700, color: '#111' }}>Kunashe C.</div>
+            <div style={{ fontSize: 12, color: '#6b7280' }}>Mbare, Harare • 2h ago</div>
+          </div>
+        </div>
+        <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 8, color: '#111' }}>Water pump not starting</div>
+        <div style={{ fontSize: 14, color: '#6b7280', lineHeight: 1.5, marginBottom: 12 }}>
+          The pump won't turn on. It was working yesterday. No power light, no sound when switched on. Need someone to come check the motor and wiring.
+        </div>
+        <div className="photo-row">
+          <div className="photo" style={{ background: '#f3f4f6', border: '1px solid #e5e7eb', color: '#6b7280' }}></div>
+          <div className="photo" style={{ background: '#f3f4f6', border: '1px solid #e5e7eb', color: '#6b7280' }}></div>
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+          <div className="chip" style={{ background: '#2563eb', color: '#fff' }}>Water pump</div>
+          <div className="chip" style={{ background: '#ef4444', color: '#fff' }}>Urgent</div>
+          <div style={{ fontWeight: 700, color: '#2563eb' }}>Budget: $40</div>
+        </div>
+
+        {/* Job status timeline */}
+        <div style={{ marginTop: 8, marginBottom: 8 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#111', marginBottom: 8 }}>Job status</div>
+          {[
+            { label: 'Posted', done: true, time: '2h ago' },
+            { label: 'Quoted', done: true, time: '1h ago' },
+            { label: 'Accepted', done: false, time: 'Pending' },
+            { label: 'In progress', done: false, time: '—' },
+            { label: 'Completed', done: false, time: '—' },
+          ].map((s, i, arr) => (
+            <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: 4 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <div style={{ width: 18, height: 18, borderRadius: 9, background: s.done ? '#2563eb' : '#e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {s.done && <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>}
+                </div>
+                {i < arr.length - 1 && <div style={{ width: 2, height: 16, background: s.done ? '#2563eb' : '#e5e7eb' }}></div>}
+              </div>
+              <div style={{ flex: 1, paddingBottom: 8 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: s.done ? '#111' : '#9ca3af' }}>{s.label}</div>
+                <div style={{ fontSize: 11, color: '#9ca3af' }}>{s.time}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Quote breakdown */}
+        <div style={{ background: '#f9fafb', borderRadius: 12, padding: 12, marginTop: 8 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#111', marginBottom: 8 }}>Quote breakdown</div>
+          {[
+            { label: 'Labor', value: '$25' },
+            { label: 'Parts (motor)', value: '$8' },
+            { label: 'Transport', value: '$2' },
+          ].map((r, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#6b7280', marginBottom: 4 }}>
+              <span>{r.label}</span><span>{r.value}</span>
+            </div>
+          ))}
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 800, color: '#111', borderTop: '1px solid #e5e7eb', paddingTop: 6, marginTop: 4 }}>
+            <span>Total</span><span>$35</span>
+          </div>
+        </div>
+      </div>
+      <button className="btn btn-login" onClick={() => show('chat')}>Send quote — $35</button>
+      <button className="btn" style={{ background: '#e5e7eb', color: '#111', borderRadius: 999, padding: 14, width: '100%', fontWeight: 700, border: 'none', cursor: 'pointer' }}>Message customer</button>
+      <div style={{ textAlign: 'center', marginTop: 8, fontSize: 12, color: '#6b7280' }}>
+        Agree the price in chat before work starts • <span style={{ color: '#ef4444', cursor: 'pointer', textDecoration: 'underline' }}>Report an issue</span>
+      </div>
+    </div>
+  );
+}
+
+function Chat({ show }) {
+  return (
+    <div id="chat" className="screen active" style={{ background: '#ffffff', color: '#111', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontWeight: 600 }} onClick={() => show('messages')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back
+      </div>
+      <div style={{ fontWeight: 700, fontSize: 18, color: '#111', marginBottom: 4 }}>Chat with Kunashe C.</div>
+      <div style={{ fontSize: 12, color: '#22c55e', marginBottom: 8 }}>● Online</div>
+      <div style={{ background: '#dbeafe', borderRadius: 10, padding: '8px 12px', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#2563eb' }}>Quote: $35</div>
+          <div style={{ fontSize: 11, color: '#6b7280' }}>Water pump repair • 2h visit</div>
+        </div>
+        <button style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }} onClick={() => alert('Quote accepted')}>Accept</button>
+      </div>
+      <div style={{ flex: 1, overflowY: 'auto', paddingBottom: 14 }}>
+        <div style={{ maxWidth: '80%', padding: '10px 14px', borderRadius: 14, marginBottom: 10, fontSize: 15, lineHeight: 1.4, alignSelf: 'flex-start', background: '#f3f4f6', color: '#111', borderBottomLeftRadius: 4 }}>Hi, I saw your water pump problem. I can come by tomorrow morning. Does $35 work for you?</div>
+        <div style={{ maxWidth: '80%', padding: '10px 14px', borderRadius: 14, marginBottom: 10, fontSize: 15, lineHeight: 1.4, alignSelf: 'flex-end', background: '#2563eb', color: '#fff', borderBottomRightRadius: 4, marginLeft: 'auto' }}>Yes that works. Can you bring a replacement motor just in case?</div>
+        <div style={{ maxWidth: '80%', padding: '10px 14px', borderRadius: 14, marginBottom: 10, fontSize: 15, lineHeight: 1.4, alignSelf: 'flex-start', background: '#f3f4f6', color: '#111', borderBottomLeftRadius: 4 }}>Sure, I'll bring one. I'll be there by 9 AM.</div>
+      </div>
+      <div style={{ display: 'flex', gap: 8, paddingTop: 8, borderTop: '1px solid #e5e7eb', alignItems: 'center' }}>
+        <button style={{ background: '#f3f4f6', border: 'none', borderRadius: 24, width: 40, height: 40, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280' }} onClick={() => alert('Attach photo')}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        </button>
+        <input type="text" placeholder="Type a message..." style={{ flex: 1, background: '#f3f4f6', border: 'none', borderRadius: 24, padding: '10px 16px', color: '#111', fontSize: 15, fontFamily: '"Google Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif', outline: 'none' }} />
+        <button style={{ background: '#2563eb', border: 'none', borderRadius: 24, width: 44, height: 44, cursor: 'pointer', fontSize: 18, color: '#fff' }}>➤</button>
+      </div>
+    </div>
+  );
+}
+
+function BottomNav({ current, show }) {
+  const col = (k) => (current === k ? '#2563eb' : '#6b7280');
+  return (
+    <div className="home-tabbar">
+      <div className={'home-tab' + (current === 'home' ? ' active' : '')} onClick={() => show('home')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={col('home')} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Home</span>
+      </div>
+      <div className={'home-tab' + (current === 'search' ? ' active' : '')} onClick={() => show('search')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={col('search')} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Search</span>
+      </div>
+      <div className={'home-tab' + (current === 'messages' ? ' active' : '')} onClick={() => show('messages')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={col('messages')} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"/></svg>
+        <span>Messages</span>
+      </div>
+      <div className={'home-tab' + (current === 'profile' ? ' active' : '')} onClick={() => show('profile')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={col('profile')} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.925 20.056a6 6 0 0 0-11.851.001"/><circle cx="12" cy="11" r="4"/><circle cx="12" cy="12" r="10"/></svg>
+        <span>Profile</span>
+      </div>
+    </div>
+  );
+}
+
+function Search({ show }) {
+  const [q, setQ] = React.useState('');
+  const [cat, setCat] = React.useState('All');
+  const cats = ['All', 'Water pump', 'Electrical', 'Plumbing', 'Solar', 'HVAC', 'Auto', 'Roofing', 'Locksmith', 'Welding'];
+  const techs = [
+    { name: 'Tendai M.', skill: 'Water pumps, Solar', rating: '4.9', dist: '2.1 km', jobs: 34, verified: true },
+    { name: 'Rudo K.', skill: 'Electrical, Plumbing', rating: '4.7', dist: '3.4 km', jobs: 28, verified: true },
+    { name: 'Farai N.', skill: 'Solar, Inverters', rating: '4.8', dist: '1.8 km', jobs: 41, verified: false },
+    { name: 'Shamiso C.', skill: 'Roofing, Welding', rating: '4.6', dist: '5.2 km', jobs: 19, verified: true },
+  ];
+  return (
+    <div id="search" className="screen active home-screen" style={{ paddingBottom: 80 }}>
+      <div className="home-header">
+        <div className="home-title">Search</div>
+        <div className="home-sub">Find technicians and services near you.</div>
+      </div>
+      <input type="text" className="input login-input" placeholder="Search services, technicians..." value={q} onChange={(e) => setQ(e.target.value)} style={{ background: '#f3f4f6', border: '1px solid #e5e7eb', color: '#111', borderRadius: 999, marginBottom: 12 }} />
+
+      {/* Recent searches */}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+        {['water pump mbare', 'solar inverter', 'electrician borrowdale'].map((r, i) => (
+          <span key={i} style={{ fontSize: 12, color: '#6b7280', background: '#f3f4f6', padding: '4px 10px', borderRadius: 999, cursor: 'pointer' }}>{r}</span>
+        ))}
+      </div>
+
+      {/* Categories */}
+      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8, marginBottom: 12 }} className="hide-scroll">
+        {cats.map((c, i) => (
+          <div key={i} onClick={() => setCat(c)} className="chip" style={{ background: cat === c ? '#2563eb' : '#e5e7eb', color: cat === c ? '#fff' : '#111', flexShrink: 0, cursor: 'pointer' }}>{c}</div>
+        ))}
+      </div>
+
+      {/* Map preview */}
+      <div style={{ background: '#dbeafe', borderRadius: 16, height: 120, marginBottom: 16, position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #dbeafe, #bfdbfe)' }}></div>
+        <div style={{ position: 'relative', textAlign: 'center' }}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#2563eb', marginTop: 4 }}>Map view • 4 technicians nearby</div>
+        </div>
+        {[[20,30],[60,50],[75,25],[40,70]].map((p,i) => (
+          <div key={i} style={{ position: 'absolute', left: p[0] + '%', top: p[1] + '%', width: 10, height: 10, borderRadius: 5, background: '#2563eb', border: '2px solid #fff', boxShadow: '0 2px 4px rgba(0,0,0,0.2)' }}></div>
+        ))}
+      </div>
+
+      <div className="home-section">Top rated near you</div>
+      {techs.map((t, i) => (
+        <div key={i} className="home-request" style={{ alignItems: 'flex-start' }}>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <div style={{ position: 'relative' }}>
+              <div className="avatar" style={{ background: '#dbeafe', color: '#2563eb', width: 44, height: 44, fontSize: 13 }}>{t.name.split(' ').map((x) => x[0]).join('')}</div>
+              {t.verified && <div style={{ position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, borderRadius: 8, background: '#2563eb', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #fff' }}><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>}
+            </div>
+            <div>
+              <div className="home-req-title">{t.name}</div>
+              <div className="home-req-meta">{t.skill}</div>
+              <div className="home-req-meta">★ {t.rating} • {t.jobs} jobs • {t.dist}</div>
+            </div>
+          </div>
+          <button className="btn btn-login" style={{ width: 90, fontSize: 12, padding: 8, marginTop: 0 }} onClick={() => show('home')}>View</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Messages({ show }) {
+  const [q, setQ] = React.useState('');
+  const [tab, setTab] = React.useState('all');
+  const convos = [
+    { name: 'Tendai M.', last: 'I can come by tomorrow morning.', time: '2h ago', unread: 2, pinned: true, typing: false, fav: true },
+    { name: 'Rudo K.', last: 'Quote sent: $45 for full rewiring.', time: '5h ago', unread: 0, pinned: false, typing: true, fav: true },
+    { name: 'Farai N.', last: 'Thanks! Will confirm by evening.', time: '1d ago', unread: 0, pinned: false, typing: false, fav: false },
+    { name: 'Shamiso C.', last: 'Photos received, will inspect Saturday.', time: '2d ago', unread: 1, pinned: false, typing: false, fav: false },
+  ];
+  const unreadCount = convos.filter((c) => c.unread > 0).length;
+  const favCount = convos.filter((c) => c.fav).length;
+  const filtered = convos
+    .filter((c) => c.name.toLowerCase().includes(q.toLowerCase()))
+    .filter((c) => (tab === 'unread' ? c.unread > 0 : tab === 'favourites' ? c.fav : true));
+  return (
+    <div id="messages" className="screen active home-screen" style={{ paddingBottom: 80 }}>
+      <div className="home-header">
+        <div className="home-title">Messages</div>
+        <div className="home-sub">Your conversations with technicians.</div>
+      </div>
+      <input type="text" className="input login-input" placeholder="Search conversations..." value={q} onChange={(e) => setQ(e.target.value)} style={{ background: '#f3f4f6', border: '1px solid #e5e7eb', color: '#111', borderRadius: 999, marginBottom: 12 }} />
+
+      {/* Unread / Favourites strip */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12, overflowX: 'auto', paddingBottom: 2 }} className="hide-scroll">
+        {[
+          { key: 'all', label: 'All', count: convos.length, icon: null },
+          { key: 'unread', label: 'Unread', count: unreadCount, icon: 'dot' },
+          { key: 'favourites', label: 'Favourites', count: favCount, icon: 'star' },
+        ].map((s) => (
+          <div key={s.key} onClick={() => setTab(s.key)} style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, padding: '8px 14px', borderRadius: 999, cursor: 'pointer', background: tab === s.key ? '#2563eb' : '#f3f4f6', color: tab === s.key ? '#fff' : '#111', fontWeight: 700, fontSize: 13, transition: 'background 0.15s' }}>
+            {s.icon === 'dot' && <span style={{ width: 7, height: 7, borderRadius: 4, background: tab === s.key ? '#fff' : '#2563eb' }}></span>}
+            {s.icon === 'star' && <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill={tab === s.key ? '#fff' : '#111'} stroke={tab === s.key ? '#fff' : '#111'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>}
+            {s.label}
+            <span style={{ background: tab === s.key ? 'rgba(255,255,255,0.25)' : '#e5e7eb', color: tab === s.key ? '#fff' : '#6b7280', borderRadius: 999, padding: '1px 7px', fontSize: 11, fontWeight: 700 }}>{s.count}</span>
+          </div>
+        ))}
+      </div>
+
+      {filtered.length === 0 && (
+        <div style={{ textAlign: 'center', padding: 40, color: '#6b7280' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.5-.7L3 21l1.8-5.2a8.4 8.4 0 0 1-.8-3.6 8.4 8.4 0 0 1 8.5-8.4 8.4 8.4 0 0 1 8.5 8.4z"/></svg>
+          </div>
+          <div style={{ fontWeight: 700 }}>{tab === 'unread' ? 'No unread messages' : tab === 'favourites' ? 'No favourites yet' : 'No messages yet'}</div>
+          <div style={{ fontSize: 13, marginTop: 4 }}>{tab === 'unread' ? "You're all caught up." : tab === 'favourites' ? 'Star a conversation to see it here.' : 'Contact a technician to start chatting.'}</div>
+        </div>
+      )}
+      {filtered.map((c, i) => (
+        <div key={i} className="home-request" onClick={() => show('chat')} style={{ cursor: 'pointer', background: c.pinned ? '#f0f6ff' : '#ffffff' }}>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <div className="avatar" style={{ background: '#dbeafe', color: '#2563eb', width: 44, height: 44, fontSize: 14 }}>{c.name.split(' ').map((x) => x[0]).join('')}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div className="home-req-title">{c.name}</div>
+                {c.fav && <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="#111" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>}
+                {c.pinned && <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="#2563eb" stroke="#2563eb" strokeWidth="2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 0-1-1H10a1 1 0 0 0-1 1z"/></svg>}
+              </div>
+              <div className="home-req-meta" style={{ color: c.typing ? '#2563eb' : '#6b7280', fontStyle: c.typing ? 'italic' : 'normal' }}>
+                {c.typing ? 'typing…' : c.last}
+              </div>
+              <div className="home-req-meta">{c.time}</div>
+            </div>
+          </div>
+          {c.unread > 0 && <div className="home-badge" style={{ background: '#2563eb', color: '#fff' }}>{c.unread}</div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Profile({ show }) {
+  return (
+    <div id="profile" className="screen active home-screen" style={{ paddingBottom: 80 }}>
+      <div className="home-header" style={{ textAlign: 'center' }}>
+        <div style={{ position: 'relative', width: 88, height: 88, margin: '0 auto 12px' }}>
+          <div className="avatar" style={{ background: '#dbeafe', color: '#2563eb', width: 88, height: 88, fontSize: 30 }}>KC</div>
+          <div style={{ position: 'absolute', bottom: 2, right: 2, width: 22, height: 22, borderRadius: 11, background: '#2563eb', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #fff' }}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+        </div>
+        <div className="home-title" style={{ fontSize: 22 }}>Kunashe C.</div>
+        <div className="home-sub">Customer • Mbare, Harare • Member since 2024</div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-around', marginBottom: 16, padding: '0 8px' }}>
+        {[
+          { label: 'Requests', value: '12' },
+          { label: 'Completed', value: '8' },
+          { label: 'Rating', value: '4.8' },
+          { label: 'Saved', value: '5' },
+        ].map((s, i) => (
+          <div key={i} style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 20, fontWeight: 800, color: '#111' }}>{s.value}</div>
+            <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 600 }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+      {/* Referral banner */}
+      <div style={{ margin: '0 0 16px', background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', borderRadius: 16, padding: 14, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 14, fontWeight: 800 }}>Refer a friend, get matched faster</div>
+          <div style={{ fontSize: 12, opacity: 0.9, marginTop: 2 }}>Share Pulse and help a friend get their repair sorted.</div>
+        </div>
+        <button onClick={() => show('referrals')} style={{ background: '#fff', color: '#2563eb', border: 'none', borderRadius: 999, padding: '6px 12px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Invite</button>
+      </div>
+      <div className="home-card">
+        <div className="home-section" style={{ marginTop: 0 }}>Account</div>
+        {[
+          { label: 'Edit profile', go: 'editprofile' },
+          { label: 'My requests', go: 'jobs' },
+          { label: 'Saved technicians', go: 'savedtechs' },
+                {label: 'Saved addresses', go: 'addresses' },
+          { label: 'Payment methods', go: 'paymentmethods' },
+          { label: 'Notifications', go: 'notifications' },
+          { label: 'My reviews', go: 'reviews' },
+          { label: 'Referrals', go: 'referrals' },
+          { label: 'Settings', go: 'settings' },
+          { label: 'Help and support', go: 'help' },
+        ].map((item, i) => (
+          <div key={i} onClick={() => show(item.go)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: i < 8 ? '1px solid #e5e7eb' : 'none', cursor: 'pointer' }}>
+            <span style={{ flex: 1, fontWeight: 600, color: '#111' }}>{item.label}</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </div>
+        ))}
+      </div>
+      <button className="btn" style={{ background: '#e5e7eb', color: '#ef4444', borderRadius: 999, padding: 14, width: '100%', fontWeight: 700, border: 'none', cursor: 'pointer', marginTop: 8 }} onClick={() => show('login')}>Log out</button>
+    </div>
+  );
+}
+
+function Star({ size = 13, color = '#111' }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill={color} stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+  );
+}
+
+function BackBar({ label, onClick }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontWeight: 600, cursor: 'pointer' }} onClick={onClick}>
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      {label}
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, placeholder }) {
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: '#6b7280', marginBottom: 6 }}>{label}</div>
+      <input type="text" className="input" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} style={{ background: '#f3f4f6', border: '1px solid #e5e7eb', color: '#111', borderRadius: 12, marginBottom: 0 }} />
+    </div>
+  );
+}
+
+const SAVED_TECHS = [
+  { name: 'Tendai M.', skill: 'Water pumps, Solar', rating: '4.9', jobs: 34, dist: '2.1 km' },
+  { name: 'Rudo K.', skill: 'Electrical, Plumbing', rating: '4.7', jobs: 28, dist: '3.4 km' },
+  { name: 'Farai N.', skill: 'Solar, Inverters', rating: '4.8', jobs: 41, dist: '1.8 km' },
+];
+
+function EditProfile({ show }) {
+  const [name, setName] = React.useState('Kunashe C.');
+  const [phone, setPhone] = React.useState('+263 77 123 4567');
+  const [area, setArea] = React.useState('Mbare, Harare');
+  const [saved, setSaved] = React.useState(false);
+  return (
+    <div id="editprofile" className="screen active home-screen" style={{ paddingBottom: 24 }}>
+      <BackBar label="Profile" onClick={() => show('profile')} />
+      <div className="home-title">Edit profile</div>
+      <div className="home-sub" style={{ marginBottom: 16 }}>Keep your details current so technicians can reach you.</div>
+      <div className="home-card">
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
+          <div className="avatar" style={{ background: '#dbeafe', color: '#2563eb', width: 88, height: 88, fontSize: 30 }}>KC</div>
+        </div>
+        <Field label="Full name" value={name} onChange={(v) => { setName(v); setSaved(false); }} />
+        <Field label="Phone number" value={phone} onChange={(v) => { setPhone(v); setSaved(false); }} />
+        <Field label="Area" value={area} onChange={(v) => { setArea(v); setSaved(false); }} />
+        <button className="btn btn-login" onClick={() => setSaved(true)}>{saved ? 'Changes saved' : 'Save changes'}</button>
+      </div>
+    </div>
+  );
+}
+
+function SavedTechs({ show }) {
+  return (
+    <div id="savedtechs" className="screen active home-screen" style={{ paddingBottom: 24 }}>
+      <BackBar label="Profile" onClick={() => show('profile')} />
+      <div className="home-title">Saved technicians</div>
+      <div className="home-sub" style={{ marginBottom: 16 }}>The people you hired before and want again.</div>
+      {SAVED_TECHS.map((t, i) => (
+        <div key={i} className="home-request">
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <div className="avatar" style={{ background: '#dbeafe', color: '#2563eb', width: 44, height: 44, fontSize: 13 }}>{t.name.split(' ').map((x) => x[0]).join('')}</div>
+            <div>
+              <div className="home-req-title">{t.name}</div>
+              <div className="home-req-meta">{t.skill}</div>
+              <div className="home-req-meta">{t.rating} rating • {t.jobs} jobs • {t.dist}</div>
+            </div>
+          </div>
+          <button className="btn btn-login" style={{ width: 80, fontSize: 12, padding: 8, marginTop: 0 }} onClick={() => show('detail')}>View</button>
+        </div>
+      ))}
+      <div style={{ textAlign: 'center', fontSize: 12, color: '#6b7280', marginTop: 8 }}>Save a technician from any chat to see them here.</div>
+    </div>
+  );
+}
+
+function SavedAddresses({ show }) {
+  const [items, setItems] = React.useState([
+    { label: 'Home', text: '14 Chinamano Ave, Mbare, Harare' },
+    { label: 'Shop', text: '210 Seke Rd, Graniteside, Harare' },
+  ]);
+  return (
+    <div id="addresses" className="screen active home-screen" style={{ paddingBottom: 24 }}>
+      <BackBar label="Profile" onClick={() => show('profile')} />
+      <div className="home-title">Saved addresses</div>
+      <div className="home-sub" style={{ marginBottom: 16 }}>Where technicians should come when you post a problem.</div>
+      <div className="home-card">
+        {items.map((a, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid #e5e7eb' }}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 700, color: '#111' }}>{a.label}</div>
+              <div style={{ fontSize: 13, color: '#6b7280', marginTop: 2 }}>{a.text}</div>
+            </div>
+          </div>
+        ))}
+        <button
+          className="btn"
+          style={{ background: '#f3f4f6', color: '#2563eb', borderRadius: 12, marginTop: 16, marginBottom: 0, fontWeight: 700 }}
+          onClick={() => setItems([...items, { label: 'Address ' + (items.length + 1), text: 'Tap to edit this saved address' }])}
+        >Add address</button>
+      </div>
+    </div>
+  );
+}
+
+const PREVIEW_REVIEWS = [
+  { name: 'Tendai M.', job: 'Water pump repair', stars: 5, text: 'Came the same day and had the pump running in under an hour.', time: '2d ago' },
+  { name: 'Rudo K.', job: 'Kitchen socket', stars: 4, text: 'Clean work and a fair price. Took a little longer than quoted.', time: '1w ago' },
+  { name: 'Farai N.', job: 'Solar inverter', stars: 5, text: 'Explained the fault clearly and fixed it on the first visit.', time: '3w ago' },
+];
+
+function Reviews({ show }) {
+  return (
+    <div id="reviews" className="screen active home-screen" style={{ paddingBottom: 24 }}>
+      <BackBar label="Profile" onClick={() => show('profile')} />
+      <div className="home-title">My reviews</div>
+      <div className="home-sub" style={{ marginBottom: 16 }}>What you said about the technicians you hired.</div>
+      <div className="home-card" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ fontSize: 32, fontWeight: 800, color: '#111' }}>4.8</div>
+        <div>
+          <div style={{ display: 'flex', gap: 3 }}>
+            {[0, 1, 2, 3, 4].map((i) => <Star key={i} size={13} color={i < 5 ? '#111' : '#e5e7eb'} />)}
+          </div>
+          <div style={{ fontSize: 12, color: '#6b7280', marginTop: 4 }}>Average across {PREVIEW_REVIEWS.length} reviews</div>
+        </div>
+      </div>
+      {PREVIEW_REVIEWS.map((r, i) => (
+        <div key={i} className="home-card">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <span style={{ fontWeight: 700, color: '#111' }}>{r.name}</span>
+            <span style={{ fontSize: 12, color: '#9ca3af' }}>{r.time}</span>
+          </div>
+          <div style={{ display: 'flex', gap: 3, marginBottom: 6 }}>
+            {[0, 1, 2, 3, 4].map((s) => <Star key={s} size={12} color={s < r.stars ? '#111' : '#e5e7eb'} />)}
+          </div>
+          <div style={{ fontSize: 13, color: '#6b7280', lineHeight: 1.5 }}>{r.text}</div>
+          <div style={{ fontSize: 12, color: '#2563eb', fontWeight: 700, marginTop: 8 }}>{r.job}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Referrals({ show }) {
+  const [copied, setCopied] = React.useState(false);
+  const invites = [
+    { name: 'Tariro M.', status: 'Joined Pulse', when: '2d ago' },
+    { name: 'Kudzai T.', status: 'Invite sent', when: '5d ago' },
+  ];
+  return (
+    <div id="referrals" className="screen active home-screen" style={{ paddingBottom: 24 }}>
+      <BackBar label="Profile" onClick={() => show('profile')} />
+      <div className="home-title">Referrals</div>
+      <div className="home-sub" style={{ marginBottom: 16 }}>Invite someone and help them get their repair sorted faster.</div>
+      <div className="home-card">
+        <div style={{ fontSize: 12, fontWeight: 700, color: '#6b7280', marginBottom: 8 }}>Your invite code</div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f3f4f6', borderRadius: 12, padding: '14px 16px', marginBottom: 14 }}>
+          <span style={{ fontWeight: 800, color: '#111', letterSpacing: 1, fontFamily: 'monospace' }}>PULSE-KC24</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#6b7280' }}>Tap to copy</span>
+        </div>
+        <button className="btn btn-login" onClick={() => setCopied(true)}>{copied ? 'Invite code copied' : 'Copy invite code'}</button>
+      </div>
+      <div className="home-card">
+        <div className="home-section" style={{ marginTop: 0 }}>Your invites</div>
+        {invites.map((v, i) => (
+          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: i < invites.length - 1 ? '1px solid #e5e7eb' : 'none' }}>
+            <div>
+              <div style={{ fontWeight: 600, color: '#111' }}>{v.name}</div>
+              <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>{v.when}</div>
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 700, color: v.status === 'Joined Pulse' ? '#22c55e' : '#9ca3af' }}>{v.status}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Help({ show }) {
+  const [open, setOpen] = React.useState(0);
+  const faqs = [
+    { q: 'How do I post a problem?', a: 'Tap the plus icon on Home, add photos, a title, category, urgency and budget, then post it.' },
+    { q: 'How do technicians price jobs?', a: 'Each technician sends their own quote. You agree the price with them in chat before work starts.' },
+    { q: 'Can I move a visit?', a: 'Open the request and message your technician with a new preferred visit date.' },
+    { q: 'What if the job is not done right?', a: 'Open the request and tap Report an issue. We help you sort it out with the technician.' },
+  ];
+  return (
+    <div id="help" className="screen active home-screen" style={{ paddingBottom: 24 }}>
+      <BackBar label="Profile" onClick={() => show('profile')} />
+      <div className="home-title">Help and support</div>
+      <div className="home-sub" style={{ marginBottom: 16 }}>Answers to the questions we get most.</div>
+      <div className="home-card">
+        <div className="home-section" style={{ marginTop: 0 }}>Questions</div>
+        {faqs.map((f, i) => (
+          <div key={i} onClick={() => setOpen(open === i ? -1 : i)} style={{ padding: '12px 0', borderBottom: i < faqs.length - 1 ? '1px solid #e5e7eb' : 'none', cursor: 'pointer' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <span style={{ fontWeight: 700, color: '#111', fontSize: 14 }}>{f.q}</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, transform: open === i ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+            {open === i && <div style={{ fontSize: 13, color: '#6b7280', marginTop: 8, lineHeight: 1.5 }}>{f.a}</div>}
+          </div>
+        ))}
+      </div>
+      <div className="home-card">
+        <div className="home-section" style={{ marginTop: 0 }}>Contact us</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid #e5e7eb' }}>
+          <span style={{ fontWeight: 600, color: '#111' }}>WhatsApp support</span>
+          <span style={{ fontSize: 13, color: '#6b7280' }}>+263 77 000 0000</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0' }}>
+          <span style={{ fontWeight: 600, color: '#111' }}>Email</span>
+          <span style={{ fontSize: 13, color: '#6b7280' }}>help@pulse.co.zw</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Settings({ show }) {
+  const [dark, setDark] = React.useState(false);
+  const [lang, setLang] = React.useState('English');
+  const [notif, setNotif] = React.useState(true);
+  const Row = ({ label, right }) => (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #e5e7eb' }}>
+      <span style={{ fontWeight: 600, color: '#111', fontSize: 14 }}>{label}</span>
+      {right}
+    </div>
+  );
+  return (
+    <div id="settings" className="screen active home-screen" style={{ paddingBottom: 80 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontWeight: 600 }} onClick={() => show('profile')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back
+      </div>
+      <div className="home-title">Settings</div>
+      <div className="home-sub" style={{ marginBottom: 16 }}>Manage your account and preferences.</div>
+
+      <div className="home-card">
+        <div className="home-section" style={{ marginTop: 0 }}>Account</div>
+        <Row label="Edit profile" right={<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>} />
+        <Row label="Change password" right={<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>} />
+        <Row label="Phone number" right={<span style={{ fontSize: 13, color: '#6b7280' }}>+263 77 123 4567</span>} />
+        <Row label="Delete account" right={<span style={{ fontSize: 13, color: '#ef4444', fontWeight: 700 }}>Delete</span>} />
+      </div>
+
+      <div className="home-card">
+        <div className="home-section" style={{ marginTop: 0 }}>Preferences</div>
+        <Row label="Language" right={
+          <select value={lang} onChange={(e) => setLang(e.target.value)} style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: '4px 8px', fontSize: 13 }}>
+            <option>English</option><option>Shona</option><option>Ndebele</option>
+          </select>
+        } />
+        <Row label="Currency" right={<span style={{ fontSize: 13, color: '#6b7280' }}>USD</span>} />
+        <Row label="Dark mode" right={
+          <div onClick={() => setDark(!dark)} style={{ width: 44, height: 24, borderRadius: 12, background: dark ? '#2563eb' : '#e5e7eb', position: 'relative', cursor: 'pointer', transition: 'background 0.2s' }}>
+            <div style={{ position: 'absolute', top: 2, left: dark ? 22 : 2, width: 20, height: 20, borderRadius: 10, background: '#fff', transition: 'left 0.2s' }}></div>
+          </div>
+        } />
+        <Row label="Notifications" right={
+          <div onClick={() => setNotif(!notif)} style={{ width: 44, height: 24, borderRadius: 12, background: notif ? '#2563eb' : '#e5e7eb', position: 'relative', cursor: 'pointer', transition: 'background 0.2s' }}>
+            <div style={{ position: 'absolute', top: 2, left: notif ? 22 : 2, width: 20, height: 20, borderRadius: 10, background: '#fff', transition: 'left 0.2s' }}></div>
+          </div>
+        } />
+      </div>
+
+      <div className="home-card">
+        <div className="home-section" style={{ marginTop: 0 }}>Privacy</div>
+        <Row label="Blocked users" right={<span style={{ fontSize: 13, color: '#6b7280' }}>0</span>} />
+        <Row label="Export my data" right={<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>} />
+        <Row label="Terms of Service" right={<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>} />
+        <Row label="Privacy Policy" right={<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>} />
+      </div>
+
+      <div className="home-card">
+        <div className="home-section" style={{ marginTop: 0 }}>About</div>
+        <Row label="App version" right={<span style={{ fontSize: 13, color: '#6b7280' }}>1.0.0</span>} />
+        <Row label="Contact support" right={<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>} />
+      </div>
+    </div>
+  );
+}
+
+function Notifications({ show }) {
+  const groups = [
+    { title: 'Today', items: [
+      { icon: 'quote', color: '#2563eb', title: 'Tendai M. sent a quote', body: 'Water pump repair — $35. Tap to review.', time: '2h ago', unread: true },
+      { icon: 'msg', color: '#22c55e', title: 'New message from Rudo K.', body: 'Quote sent: $45 for full rewiring.', time: '3h ago', unread: true },
+    ]},
+    { title: 'This week', items: [
+      { icon: 'activity', color: '#f59e0b', title: '3 new responses', body: 'Your water pump request got 3 new quotes.', time: '1d ago', unread: false },
+      { icon: 'quote', color: '#22c55e', title: 'Job completed', body: 'Water pump repair finished. You agreed $40 with Tendai M.', time: '2d ago', unread: false },
+      { icon: 'star', color: '#f59e0b', title: 'Rate your technician', body: 'How was Tendai M.? Leave a review.', time: '2d ago', unread: false },
+    ]},
+    { title: 'Earlier', items: [
+      { icon: 'promo', color: '#8b5cf6', title: 'Boost your request', body: 'Get 3x more quotes with a free boost.', time: '5d ago', unread: false },
+    ]},
+  ];
+  const iconFor = (k, c) => {
+    const s = { width: 36, height: 36, borderRadius: 18, background: c + '22', display: 'flex', alignItems: 'center', justifyContent: 'center', color: c, flexShrink: 0 };
+    if (k === 'quote') return <div style={s}><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div>;
+    if (k === 'msg') return <div style={s}><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>;
+    if (k === 'activity') return <div style={s}><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>;
+    if (k === 'star') return <div style={s}><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>;
+    return <div style={s}><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></div>;
+  };
+  return (
+    <div id="notifications" className="screen active home-screen" style={{ paddingBottom: 80 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontWeight: 600 }} onClick={() => show('home')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back
+      </div>
+      <div className="home-title">Notifications</div>
+      <div className="home-sub" style={{ marginBottom: 16 }}>Stay on top of your requests.</div>
+      {groups.map((g, gi) => (
+        <div key={gi} style={{ marginBottom: 16 }}>
+          <div className="home-section" style={{ marginTop: 0 }}>{g.title}</div>
+          {g.items.map((n, i) => (
+            <div key={i} style={{ display: 'flex', gap: 12, padding: 12, background: n.unread ? '#f0f6ff' : '#ffffff', borderRadius: 12, marginBottom: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.04)', border: n.unread ? '1px solid #dbeafe' : '1px solid #f3f4f6' }}>
+              {iconFor(n.icon, n.color)}
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#111' }}>{n.title}</div>
+                <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2, lineHeight: 1.4 }}>{n.body}</div>
+                <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>{n.time}</div>
+              </div>
+              {n.unread && <div style={{ width: 8, height: 8, borderRadius: 4, background: '#2563eb', marginTop: 6 }}></div>}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ForgotPassword({ show }) {
+  const [email, setEmail] = React.useState('');
+  const [sent, setSent] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
+  return (
+    <div id="forgot" className="screen active login-screen">
+      <div style={{ position: 'absolute', top: 32, left: 16, display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer', zIndex: 2, color: '#111', fontWeight: 600 }} onClick={() => show('login')}>
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back
+      </div>
+      <div className="login-wrap">
+        <div className="login-card">
+          <h1 className="login-title">Forgot password</h1>
+          <p style={{ color: '#6b7280', fontSize: 14, marginBottom: 16, textAlign: 'center' }}>Enter your email and we'll send a reset link.</p>
+          <div className="form-label">Email</div>
+          <input type="email" className="input login-input" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button className={'btn btn-login' + (loading ? ' dimmed' : '')} onClick={() => { if (loading) return; setLoading(true); setTimeout(() => { setLoading(false); setSent(true); }, 900); }} disabled={loading}>
+            {loading ? <div className="spinner"></div> : (sent ? 'Sent' : 'Send reset link')}
+          </button>
+          {sent && <p style={{ color: '#111', fontSize: 13, marginTop: 12, textAlign: 'center' }}>Check your inbox for a reset link.</p>}
+          <div style={{ textAlign: 'center', marginTop: 20 }}>
+            <span className="signup-link" onClick={() => show('login')}>Back to log in</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Splash({ show }) {
+  React.useEffect(() => {
+    const t = setTimeout(() => show('onboarding'), 5000);
+    return () => clearTimeout(t);
+  }, [show]);
+  return (
+    <div id="splash" className="screen active" style={{ background: '#ffffff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+      <div style={{ width: 96, height: 96, borderRadius: 24, background: '#e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24, boxShadow: '0 6px 20px rgba(0,0,0,0.08)' }}>
+        <span style={{ fontSize: 14, color: '#6b7280', fontWeight: 700 }}>LOGO</span>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        <span className="splash-dot"></span>
+        <span className="splash-dot"></span>
+        <span className="splash-dot"></span>
+      </div>
+    </div>
+  );
+}
+
+function PaymentMethods({ show }) {
+  return (
+    <div id="paymentmethods" className="screen active home-screen" style={{ paddingBottom: 80 }}>
+      <BackBar label="Back" onClick={() => show('profile')} />
+      <div className="home-title">Payment methods</div>
+      <div className="home-sub" style={{ marginBottom: 16 }}>Pulse never moves money. Agree the price with your technician in chat.</div>
+      <button className="btn btn-primary" onClick={() => alert('Add payment method')}>Add payment method</button>
+    </div>
+  );
+}
+
+function App() {
+  const [screen, setScreen] = useState('splash');
+  const show = (s) => setScreen(s);
+  const mainTabs = ['home', 'search', 'messages', 'profile'];
+  const isMain = mainTabs.indexOf(screen) !== -1;
+  return (
+    <>
+      {screen === 'splash' && <Splash show={show} />}
+      {screen === 'onboarding' && <Onboarding show={show} />}
+      {screen === 'welcome' && <Welcome show={show} />}
+      {screen === 'login' && <Login show={show} />}
+      {screen === 'forgot' && <ForgotPassword show={show} />}
+      {screen === 'signup' && <Signup show={show} />}
+      {screen === 'home' && <Home show={show} />}
+      {screen === 'search' && <Search show={show} />}
+      {screen === 'messages' && <Messages show={show} />}
+      {screen === 'profile' && <Profile show={show} />}
+      {screen === 'editprofile' && <EditProfile show={show} />}
+      {screen === 'savedtechs' && <SavedTechs show={show} />}
+      {screen === 'addresses' && <SavedAddresses show={show} />}
+      {screen === 'reviews' && <Reviews show={show} />}
+      {screen === 'referrals' && <Referrals show={show} />}
+      {screen === 'help' && <Help show={show} />}
+      {screen === 'paymentmethods' && <PaymentMethods show={show} />}
+      {screen === 'settings' && <Settings show={show} />}
+      {screen === 'notifications' && <Notifications show={show} />}
+      {screen === 'post' && <Post show={show} />}
+      {screen === 'jobs' && <Jobs show={show} />}
+      {screen === 'detail' && <Detail show={show} />}
+      {screen === 'chat' && <Chat show={show} />}
+      {isMain && <BottomNav current={screen} show={show} />}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
